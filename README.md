@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/logo.svg" width="80" alt=""></p>
+<p align="center"><img src="docs/logo.svg" width="112" alt="Ribbon shears"></p>
 <h1 align="center">Blush Salon</h1>
-<p align="center"><img alt="C#" src="https://img.shields.io/badge/C%23-9D4561?style=flat-square"> <img alt="Blazor" src="https://img.shields.io/badge/Blazor-9D4561?style=flat-square"> <img alt="EF Core · SQLite" src="https://img.shields.io/badge/EF%20Core%20%C2%B7%20SQLite-9D4561?style=flat-square"></p>
+<p align="center"><img alt="C#" src="docs/tech-1.svg"> <img alt="Blazor" src="docs/tech-2.svg"> <img alt="EF Core · SQLite" src="docs/tech-3.svg"></p>
 
 Book a salon visit, manage the appointment calendar and review monthly treatment revenue.
 
