@@ -1,0 +1,12 @@
+<article class="card">
+    <span class="category">@Item.Category</span>
+    <h3>@Item.Name</h3>
+    <p>@Item.Description</p>
+    <div class="cardfoot"><span>@Item.DurationMinutes min · <strong>@Item.Price kr</strong></span>
+        <a href="@($"/book?service={Item.ServiceId}")" aria-label="Book @Item.Name">Book ↗</a>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Service Item { get; set; } = null!;
+}

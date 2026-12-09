@@ -1,0 +1,21 @@
+@inject NavigationManager Nav
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="route">
+        <AuthorizeRouteView RouteData="route" DefaultLayout="typeof(MainLayout)">
+            <NotAuthorized>
+                @if (context.User.Identity?.IsAuthenticated != true)
+                {
+                    <RedirectToLogin />
+                }
+                else
+                {
+                    <p>Please <a href="@LoginUrl">sign in</a> with an account that can access this page.</p>
+                }
+            </NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="route" Selector="h1" />
+    </Found>
+</Router>
+@code {
+    private string LoginUrl => "/login?returnUrl=" + Uri.EscapeDataString(new Uri(Nav.Uri).PathAndQuery);
+}

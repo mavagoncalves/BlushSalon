@@ -1,0 +1,38 @@
+<article class="card">
+    <div class="cardfoot"><strong>@Item.Date.ToString("ddd, d MMM yyyy")</strong><span class="category">@Item.Status</span></div>
+    <h3>@Item.Service</h3>
+    <p>@Item.Start.ToString("HH:mm")–@Item.End.ToString("HH:mm") with @Item.Stylist · @Item.Price kr</p>
+    @if (Admin) { <p>@Item.Customer</p> }
+    @if (Item.Notes.Length > 0) { <p>@Item.Notes</p> }
+    @if (Item.Status is BookingStatus.Pending or BookingStatus.Confirmed)
+    {
+        <div class="actions">
+        @if (Admin && Item.Status == BookingStatus.Pending)
+        { <button disabled="@Busy" @onclick="() => Change.InvokeAsync(BookingStatus.Confirmed)">Confirm</button> }
+        @if (Admin && Item.Status == BookingStatus.Confirmed && Item.Date.ToDateTime(Item.End) <= BookingService.Now)
+        { <button disabled="@Busy" @onclick="() => Change.InvokeAsync(BookingStatus.Completed)">Mark complete</button> }
+        @if (Admin || Item.Date.ToDateTime(Item.Start) > BookingService.Now)
+        {
+            @if (confirmCancel)
+            {
+                <button disabled="@Busy" @onclick="Cancel">Yes, cancel visit</button>
+                <button class="text" @onclick="() => confirmCancel = false">Keep visit</button>
+            }
+            else { <button class="text" @onclick="() => confirmCancel = true">Cancel visit</button> }
+        }
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public BookingRow Item { get; set; } = null!;
+    [Parameter] public bool Admin { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<BookingStatus> Change { get; set; }
+    private bool confirmCancel;
+    private async Task Cancel()
+    {
+        confirmCancel = false;
+        await Change.InvokeAsync(BookingStatus.Cancelled);
+    }
+}

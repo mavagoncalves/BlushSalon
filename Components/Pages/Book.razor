@@ -1,0 +1,65 @@
+@page "/book"
+@attribute [Authorize]
+@inherits ApiPage
+@inject NavigationManager Nav
+<PageTitle>Book a visit · Blush Salon</PageTitle>
+<section class="narrow"><h1>Book a visit</h1>
+<p>Choose a treatment, stylist and time. All times are local to the salon in Sweden.</p>
+@if (Error.Length > 0) { <p role="alert">@Error</p> }
+<fieldset disabled="@Busy" class="panel stack">
+    <label>Treatment<select @bind="serviceId" @bind:after="RefreshSlots">
+        @foreach (var s in services) { <option value="@s.ServiceId">@s.Name · @s.Price kr · @s.DurationMinutes min</option> }
+    </select></label>
+    <label>Stylist<select @bind="stylistId" @bind:after="RefreshSlots">
+        @foreach (var s in stylists) { <option value="@s.StylistId">@s.FirstName @s.LastName</option> }
+    </select></label>
+    <label>Date<input type="date" @bind="date" @bind:after="RefreshSlots" min="@Iso(Today)" max="@Iso(Today.AddMonths(3))" /></label>
+    <label>Time<select @bind="time"><option value="">Choose a time</option>
+        @foreach (var t in slots) { <option>@t.ToString("HH:mm")</option> }
+    </select></label>
+    @if (loaded && slots.Count == 0) { <small>No times available. Try another date or stylist.</small> }
+    <label>Notes (optional)<textarea maxlength="400" @bind="notes"></textarea></label>
+    <button disabled="@(time == "")" @onclick="Submit">Request appointment</button>
+</fieldset></section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "service")] public int? Selected { get; set; }
+    private List<Service> services = [];
+    private List<Stylist> stylists = [];
+    private List<TimeOnly> slots = [];
+    private int serviceId, stylistId;
+    private static DateOnly Today => DateOnly.FromDateTime(BookingService.Now);
+    private DateOnly date = Today.AddDays(1);
+    private string time = "", notes = "";
+    private bool loaded;
+    private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    protected override async Task Load()
+    {
+        services = await Api.Get<List<Service>>("services");
+        stylists = await Api.Get<List<Stylist>>("stylists");
+        serviceId = services.FirstOrDefault(s => s.ServiceId == Selected)?.ServiceId ?? services.FirstOrDefault()?.ServiceId ?? 0;
+        stylistId = stylists.FirstOrDefault()?.StylistId ?? 0;
+        await GetSlots();
+        loaded = true;
+    }
+    private Task RefreshSlots() => Run(GetSlots);
+    private async Task GetSlots()
+    {
+        time = "";
+        slots = [];
+        slots = await Api.Get<List<TimeOnly>>($"appointments/slots?serviceId={serviceId}&stylistId={stylistId}&date={Iso(date)}");
+    }
+    private Task Submit() => Run(async () =>
+    {
+        try
+        {
+            await Api.Write("appointments", "POST", new BookingRequest(serviceId, stylistId, date, TimeOnly.Parse(time), notes));
+            Nav.NavigateTo("/bookings");
+        }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            await GetSlots();
+            throw;
+        }
+    });
+}

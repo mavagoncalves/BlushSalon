@@ -1,0 +1,43 @@
+@page "/"
+@inherits ApiPage
+<PageTitle>Services · Blush Salon</PageTitle>
+<section class="hero">
+    <div><h1>The salon menu<span>.</span></h1>
+    <p>Cuts, colour and care. Find your treatment and choose a time that suits you.</p>
+    <a class="button" href="#treatments">Explore treatments ↓</a></div>
+    <div class="floral" aria-hidden="true"><i>✿</i><b>✿</b><em>✿</em></div>
+</section>
+<section id="treatments">
+    <h2>Our treatments</h2>
+    <div class="filters">
+        <label>Search<input type="search" placeholder="Search treatments" @bind="search" @bind:event="oninput" /></label>
+        <label>Category<select @bind="category"><option value="">All categories</option>
+            @foreach (var c in services.Select(s => s.Category).Distinct().Order()) { <option>@c</option> }
+        </select></label>
+    </div>
+    @if (Error.Length > 0) { <p role="alert">@Error</p> }
+    <div class="cards">@foreach (var s in Filtered) { <ServiceCard Item="s" /> }</div>
+    @if (ready && !Filtered.Any()) { <p>No treatments match your search.</p> }
+</section>
+<section><h2>Meet your stylists</h2><div class="cards">
+    @foreach (var s in stylists)
+    {
+        <article class="stylist"><span class="initial">@s.FirstName[0]</span>
+        <div><h3>@s.FirstName @s.LastName</h3><strong>@s.Specialization</strong><p>@s.Bio</p></div></article>
+    }
+</div></section>
+
+@code {
+    private List<Service> services = [];
+    private List<Stylist> stylists = [];
+    private string search = "", category = "";
+    private bool ready;
+    private IEnumerable<Service> Filtered => services.Where(s => (category == "" || s.Category == category)
+        && (s.Name + " " + s.Description).Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+    protected override async Task Load()
+    {
+        services = await Api.Get<List<Service>>("services");
+        stylists = await Api.Get<List<Stylist>>("stylists");
+        ready = true;
+    }
+}

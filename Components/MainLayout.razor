@@ -1,0 +1,20 @@
+@inherits LayoutComponentBase
+
+<header>
+    <a class="brand" href="/">Blush<span>✿</span> Salon</a>
+    <nav aria-label="Main navigation">
+        <NavLink href="/" Match="NavLinkMatch.All">Services</NavLink>
+        <NavLink href="/book">Book a visit</NavLink>
+        <AuthorizeView>
+            <Authorized>
+                <NavLink href="/bookings">My bookings</NavLink>
+                @if (context.User.IsInRole("Admin")) { <NavLink href="/admin">Dashboard</NavLink> }
+                <form method="post" action="/account/logout" data-enhance="false">
+                    <AntiforgeryToken /><button class="text">Sign out</button>
+                </form>
+            </Authorized>
+            <NotAuthorized><a class="pill" href="/login">Sign in</a></NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</header>
+<main>@Body</main>

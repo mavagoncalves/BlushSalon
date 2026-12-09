@@ -1,0 +1,27 @@
+@page "/login"
+@page "/register"
+@attribute [ExcludeFromInteractiveRouting]
+@inject NavigationManager Nav
+<PageTitle>@Title · Blush Salon</PageTitle>
+<section class="narrow"><h1>@Title</h1>
+@if (!string.IsNullOrEmpty(Error)) { <p role="alert">@Error</p> }
+<form class="panel stack" method="post" action="@(Register ? "/account/register" : "/account/login")" data-enhance="false">
+    <AntiforgeryToken />
+    <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+    <label>Email<input type="email" name="email" autocomplete="email" required /></label>
+    <label>Password<input type="password" name="password" autocomplete="@(Register ? "new-password" : "current-password")" required /></label>
+    @if (Register) { <small>Use at least six characters, including an uppercase letter, a lowercase letter, a number and a symbol.</small> }
+    <button>@Title</button>
+</form>
+<p>@(Register ? "Already have an account?" : "New to Blush?")
+    <a href="@OtherPage">@(Register ? "Sign in" : "Create an account")</a></p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+    private string OtherPage => (Register ? "/login" : "/register") +
+        (string.IsNullOrEmpty(ReturnUrl) ? "" : "?returnUrl=" + Uri.EscapeDataString(ReturnUrl));
+    private bool Register => new Uri(Nav.Uri).AbsolutePath.TrimEnd('/') == "/register";
+    private string Title => Register ? "Create an account" : "Sign in";
+}

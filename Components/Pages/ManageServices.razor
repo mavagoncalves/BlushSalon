@@ -1,0 +1,64 @@
+@page "/admin/services"
+@attribute [Authorize(Roles = "Admin")]
+@inherits ApiPage
+<PageTitle>Manage services · Blush Salon</PageTitle>
+<a href="/admin">← Dashboard</a>
+<div class="heading"><h1>Manage services</h1><button @onclick="New">Add treatment</button></div>
+@if (Error.Length > 0) { <p role="alert">@Error</p> }
+@if (edit != null)
+{
+    <EditForm Model="edit" OnValidSubmit="Save" @key="edit" class="panel stack">
+        <DataAnnotationsValidator /><h2>@(edit.ServiceId == 0 ? "New treatment" : "Edit treatment")</h2>
+        <ValidationSummary />
+        <label>Name<InputText @bind-Value="edit.Name" /></label>
+        <label>Description<InputTextArea @bind-Value="edit.Description" /></label>
+        <label>Category<InputText @bind-Value="edit.Category" /></label>
+        <div class="filters"><label>Price (kr)<InputNumber @bind-Value="edit.Price" /></label>
+            <label>Duration (minutes)<InputNumber @bind-Value="edit.DurationMinutes" /></label></div>
+        <label class="check"><InputCheckbox @bind-Value="edit.IsActive" /> Available</label>
+        <div class="actions"><button disabled="@Busy">Save treatment</button>
+            <button type="button" class="text" @onclick="() => edit = null">Cancel</button></div>
+    </EditForm>
+}
+<div class="cards">@foreach (var s in services)
+{
+    <article class="card"><span class="category">@(s.IsActive ? s.Category : "Hidden")</span>
+    <h3>@s.Name</h3><p>@s.DurationMinutes min · @s.Price kr</p>
+    <div class="actions"><button class="pill" @onclick="() => Edit(s)">Edit</button>
+    @if (deleting == s.ServiceId)
+    {
+        <button disabled="@Busy" @onclick="() => Delete(s.ServiceId)">Confirm delete</button>
+        <button class="text" @onclick="() => deleting = 0">Keep</button>
+    }
+    else { <button class="text" @onclick="() => deleting = s.ServiceId">Delete</button> }
+    </div></article>
+}</div>
+
+@code {
+    private List<Service> services = [];
+    private Service? edit;
+    private int deleting;
+    protected override async Task Load() => services = await Api.Get<List<Service>>("services?all=true");
+    private void New() { edit = new Service(); Error = ""; }
+    private void Edit(Service s)
+    {
+        Error = "";
+        edit = new Service { ServiceId = s.ServiceId, Name = s.Name, Category = s.Category,
+            Description = s.Description, Price = s.Price, DurationMinutes = s.DurationMinutes, IsActive = s.IsActive };
+    }
+    private Task Save() => Run(async () =>
+    {
+        var s = edit!;
+        if (s.ServiceId == 0) await Api.Write("services", "POST", s);
+        else await Api.Write($"services/{s.ServiceId}", "PUT", s);
+        edit = null;
+        await Load();
+    });
+    private Task Delete(int id) => Run(async () =>
+    {
+        deleting = 0;
+        await Api.Write($"services/{id}", "DELETE");
+        if (edit?.ServiceId == id) edit = null;
+        await Load();
+    });
+}

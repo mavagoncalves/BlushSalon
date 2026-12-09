@@ -1,0 +1,41 @@
+@page "/admin/workers"
+@attribute [Authorize(Roles = "Admin")]
+@inherits ApiPage
+<PageTitle>Workers · Blush Salon</PageTitle>
+<a href="/admin">← Dashboard</a>
+<h1>Workers</h1>
+<EditForm Model="form" OnValidSubmit="Save" @key="form" class="panel stack">
+    <h2>Add a stylist</h2>
+    <DataAnnotationsValidator /><ValidationSummary />
+    <div class="filters">
+        <label>First name<InputText @bind-Value="form.FirstName" maxlength="60" /></label>
+        <label>Last name<InputText @bind-Value="form.LastName" maxlength="60" /></label>
+    </div>
+    <label>Specialization<InputText @bind-Value="form.Specialization" maxlength="80" /></label>
+    <label>Bio (optional)<InputTextArea @bind-Value="form.Bio" maxlength="240" /></label>
+    <button disabled="@Busy">Add stylist</button>
+</EditForm>
+@if (Error.Length > 0) { <p role="alert">@Error</p> }
+@if (message.Length > 0) { <p role="status">@message</p> }
+<h2>Salon team</h2>
+<ul>
+    @foreach (var stylist in stylists)
+    {
+        <li>@stylist.FirstName @stylist.LastName · @stylist.Specialization</li>
+    }
+</ul>
+
+@code {
+    private NewStylist form = new();
+    private List<Stylist> stylists = [];
+    private string message = "";
+    protected override async Task Load() => stylists = await Api.Get<List<Stylist>>("stylists");
+    private Task Save() => Run(async () =>
+    {
+        message = "";
+        await Api.Write("stylists", "POST", form);
+        message = $"{form.FirstName.Trim()} {form.LastName.Trim()} is now available for bookings.";
+        form = new();
+        await Load();
+    });
+}

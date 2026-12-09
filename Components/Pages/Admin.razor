@@ -1,0 +1,69 @@
+@page "/admin"
+@attribute [Authorize(Roles = "Admin")]
+@inherits ApiPage
+<PageTitle>Dashboard · Blush Salon</PageTitle>
+<div class="heading"><h1>Salon dashboard</h1>
+    <div class="actions"><a class="button" href="/admin/services">Manage services</a>
+        <a class="pill" href="/admin/workers">Workers</a></div>
+</div>
+@if (Error.Length > 0) { <p role="alert">@Error</p> }
+<section><h2>Monthly report</h2>
+<label class="short">Month<input type="month" value="@month" disabled="@Busy" @onchange="SetMonth" /></label>
+@if (report != null)
+{
+    <div class="metrics">
+        <div><small>Appointments</small><strong>@report.Total</strong></div>
+        <div><small>Completed</small><strong>@report.Completed</strong></div>
+        <div><small>Cancelled</small><strong>@report.Cancelled</strong></div>
+        <div><small>Revenue</small><strong>@report.Lines.Sum(l => l.Revenue) kr</strong></div>
+    </div>
+    <h3>Revenue by treatment</h3>
+    @if (report.Lines.Count == 0) { <p>No completed visits this month.</p> }
+    else
+    {
+        <table><thead><tr><th>Treatment</th><th>Completed visits</th><th>Revenue</th></tr></thead>
+        <tbody>@foreach (var line in report.Lines)
+        { <tr><td>@line.Service</td><td>@line.Visits</td><td>@line.Revenue kr</td></tr> }</tbody></table>
+    }
+}
+</section>
+<section><h2>Appointments</h2>
+<label class="short">Status<select @bind="filter"><option value="">All statuses</option>
+    @foreach (var s in Enum.GetNames<BookingStatus>()) { <option>@s</option> }
+</select></label>
+@if (ready && !Filtered.Any()) { <p>No appointments match this status.</p> }
+<div class="cards">
+@foreach (var row in Filtered)
+{ <BookingCard @key="row.Id" Item="row" Busy="Busy" Admin="true" Change="s => Update(row.Id, s)" /> }
+</div></section>
+
+@code {
+    private List<BookingRow> rows = [];
+    private MonthlyReport? report;
+    private string month = BookingService.Now.ToString("yyyy-MM"), filter = "";
+    private bool ready;
+    private IEnumerable<BookingRow> Filtered => rows.Where(r => filter == "" || r.Status.ToString() == filter);
+    protected override async Task Load()
+    {
+        rows = await Api.Get<List<BookingRow>>("appointments/all");
+        await RefreshReport();
+        ready = true;
+    }
+    private async Task RefreshReport()
+    {
+        var date = DateOnly.ParseExact(month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        report = await Api.Get<MonthlyReport>($"reports/monthly?year={date.Year}&month={date.Month}");
+    }
+    private Task SetMonth(ChangeEventArgs args) => Run(async () =>
+    {
+        var value = args.Value?.ToString();
+        if (!DateOnly.TryParseExact(value + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) return;
+        month = value!;
+        await RefreshReport();
+    });
+    private Task Update(int id, BookingStatus status) => Run(async () =>
+    {
+        await Api.Write($"appointments/{id}/status", "PUT", status);
+        await Load();
+    });
+}

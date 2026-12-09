@@ -1,0 +1,34 @@
+@page "/bookings"
+@attribute [Authorize]
+@inherits ApiPage
+<PageTitle>My bookings · Blush Salon</PageTitle>
+<div class="heading"><h1>My bookings</h1><a class="button" href="/book">Book a visit</a></div>
+@if (Error.Length > 0) { <p role="alert">@Error</p> }
+@foreach (var upcoming in new[] { true, false })
+{
+    var group = rows.Where(r => IsUpcoming(r) == upcoming);
+    group = upcoming ? group.OrderBy(r => r.Date).ThenBy(r => r.Start) : group;
+    <section><h2>@(upcoming ? "Upcoming visits" : "Booking history")</h2>
+    @if (ready && !group.Any()) { <p>@(upcoming ? "You have no upcoming visits." : "Your past and cancelled visits will appear here.")</p> }
+    <div class="cards">
+    @foreach (var row in group)
+    { <BookingCard @key="row.Id" Item="row" Busy="Busy" Change="s => Update(row.Id, s)" /> }
+    </div></section>
+}
+
+@code {
+    private List<BookingRow> rows = [];
+    private bool ready;
+    private static bool IsUpcoming(BookingRow r) => r.Status is BookingStatus.Pending or BookingStatus.Confirmed
+        && r.Date.ToDateTime(r.End) > BookingService.Now;
+    protected override async Task Load()
+    {
+        rows = await Api.Get<List<BookingRow>>("appointments");
+        ready = true;
+    }
+    private Task Update(int id, BookingStatus status) => Run(async () =>
+    {
+        await Api.Write($"appointments/{id}/status", "PUT", status);
+        await Load();
+    });
+}
